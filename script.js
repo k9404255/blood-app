@@ -1,9 +1,56 @@
 const STORAGE_KEY = "daily-blood-pressure-records";
+const THEME_STORAGE_KEY = "daily-blood-pressure-theme";
 const form = document.querySelector("#record-form");
 const recordsList = document.querySelector("#records-list");
 const recordCount = document.querySelector("#record-count");
 const formMessage = document.querySelector("#form-message");
+const themeToggle = document.querySelector("#theme-toggle");
+const themeIcon = document.querySelector("#theme-icon");
+const themeLabel = document.querySelector("#theme-label");
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 const measurementFields = ["systolic", "diastolic", "pulse"];
+
+function readThemePreference() {
+  try {
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    return savedTheme === "light" || savedTheme === "dark" ? savedTheme : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+
+  const isDark = theme === "dark";
+  themeToggle.setAttribute("aria-pressed", String(isDark));
+  themeToggle.setAttribute("aria-label", `目前為${isDark ? "深色" : "淺色"}主題；切換至${isDark ? "淺色" : "深色"}主題`);
+  themeToggle.title = `切換至${isDark ? "淺色" : "深色"}主題`;
+  themeIcon.textContent = isDark ? "☾" : "☀";
+  themeLabel.textContent = isDark ? "深色" : "淺色";
+  themeColorMeta.setAttribute("content", isDark ? "#121915" : "#f5f8f6");
+}
+
+let manualTheme = readThemePreference();
+applyTheme(manualTheme || (systemTheme.matches ? "dark" : "light"));
+
+themeToggle.addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  manualTheme = nextTheme;
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+  } catch {
+    // The theme can still change for this visit when storage is unavailable.
+  }
+  applyTheme(nextTheme);
+});
+
+systemTheme.addEventListener("change", (event) => {
+  if (manualTheme) return;
+  applyTheme(event.matches ? "dark" : "light");
+});
 
 function readRecords() {
   const savedRecords = localStorage.getItem(STORAGE_KEY);
